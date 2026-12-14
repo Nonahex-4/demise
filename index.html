@@ -581,7 +581,7 @@ function lightAt(x, y, z) {
   for (const sd of [-1, 1]) limb(V(sd * (HALF + 2), 17, 0), V(0, 24, 0), 2.2, matStone, gate);
   at(box(W + 2, 1.4, 1.2, matStoneDk), 0, 16.3, 0, gate);
   const banner = makeTex(drawBanner, 128, 16, false); bannerTex = banner;
-  for (const ry of [0, Math.PI]) at(new THREE.Mesh(new THREE.PlaneGeometry(W - 2, 2.4), new THREE.MeshBasicMaterial({ map: banner })), 0, 14.6, 0, gate).rotation.y = ry;
+  for (const ry of [0, Math.PI]) at(new THREE.Mesh(new THREE.PlaneGeometry(W - 2, 2.4), new THREE.MeshBasicMaterial({ map: banner })), 0, 14.6, ry ? -0.08 : 0.08, gate).rotation.y = ry;
   const chk = makeTex((g, w, h) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { g.fillStyle = (x + y) & 1 ? '#0e0c12' : '#d8d0bc'; g.fillRect(x, y, 1, 1); } }, 16, 2, false);
   at(new THREE.Mesh(new THREE.BoxGeometry(W, 0.06, 1.6), new THREE.MeshLambertMaterial({ map: chk })), 0, 0.05, 0, gate);
   scene.add(gate);
@@ -1194,6 +1194,82 @@ function buildLavaSpider() {
   });
   return v;
 }
+// --- WILKOŁAK: a werewolf in a little pop-up-headlight roadster ---
+const WOLFF = pixTex([
+  'FFFFFFFFFFFF', 'FfFFFFFFFFfF', 'FFFFFFFFFFFF', 'FddddFFddddF', 'FkkkdFFdkkkF', 'FFkkFFFFkkFF',
+  'FFFFFFFFFFFF', 'FfFFFFFFFFfF', 'FFFFFFFFFFFF', 'FfFFFFFFFFfF', 'FFFFFFFFFFFF', 'fFfFfFfFfFfF'],
+  { F: '#4a4038', f: '#2e2620', d: '#1e1812', k: '#060404' });
+function buildRoadster() {
+  const g = new THREE.Group();
+  const paint = M(0xc8141c, texIron), dark = M(0x1e1c22, texIron), rust = M(0x6a3a1c, texIron), seat = M(0x1a1410, texCloth);
+  at(box(2.0, 0.5, 4.3, paint), 0, 0.85, 0, g);                                     // tub
+  const nose = at(box(1.9, 0.32, 1.0, paint), 0, 0.88, 2.3, g); nose.rotation.x = 0.12;  // rounded nose
+  at(box(1.92, 0.14, 1.7, paint), 0, 1.13, 1.25, g);                                  // hood
+  at(box(1.92, 0.14, 1.3, paint), 0, 1.13, -1.5, g);                                  // rear deck
+  const tail = at(box(1.9, 0.3, 0.5, paint), 0, 0.9, -2.3, g); tail.rotation.x = -0.15;
+  for (const sx of [-1, 1]) {
+    at(box(0.2, 0.36, 1.3, paint), sx * 0.98, 1.0, 1.5, g); at(box(0.2, 0.36, 1.2, paint), sx * 0.98, 1.0, -1.5, g); // fender bulges
+    at(box(0.12, 0.08, 1.6, dark), sx * 1.0, 0.62, 0, g);                             // sill
+    for (let k = 0; k < 3; k++) { const c = at(box(0.03, 0.55, 0.06, matBlack), sx * 1.015, 0.92, -0.15 + k * 0.17, g); c.rotation.x = 0.5; } // claw marks
+    for (let k = 0; k < 4; k++) at(box(0.03, RR(0.1, 0.22), RR(0.15, 0.4), rust), sx * 1.012, RR(0.7, 1.0), RR(-2, 2), g); // rust
+    at(glowBox(0.3, 0.1, 0.05, 0x8a0a10), sx * 0.6, 0.98, -2.56, g);                  // tail lights
+  }
+  // windshield + roll hoop
+  for (const sx of [-1, 1]) limb(V(sx * 0.9, 1.2, 0.55), V(sx * 0.85, 1.75, 0.25), 0.05, matSilver, g);
+  limb(V(-0.85, 1.75, 0.25), V(0.85, 1.75, 0.25), 0.05, matSilver, g);
+  const ws = at(box(1.7, 0.5, 0.03, matGlass), 0, 1.47, 0.4, g); ws.rotation.x = -0.5;
+  at(box(1.6, 0.1, 0.9, seat), 0, 0.96, -0.35, g);
+  for (const sx of [-0.45, 0.45]) { const bk = at(box(0.7, 0.75, 0.15, seat), sx, 1.35, -0.85, g); bk.rotation.x = -0.15; }
+  // what is left of the owner, in the passenger seat
+  at(box(0.5, 0.35, 0.45, matRed), -0.45, 1.15, -0.45, g); at(box(0.3, 0.26, 0.3, matBone), -0.5, 1.45, -0.6, g);
+  limb(V(-0.35, 1.1, -0.3), V(-0.6, 1.05, 0.1), 0.06, matBone, g);
+  // moon decal on the hood, scratched through
+  const moon = at(new THREE.Mesh(new THREE.CircleGeometry(0.32, 12), new THREE.MeshBasicMaterial({ color: 0xd8d2bc })), 0, 1.205, 1.35, g); moon.rotation.x = -Math.PI / 2;
+  for (let k = 0; k < 3; k++) { const c = at(box(0.04, 0.02, 0.7, matBlack), -0.12 + k * 0.12, 1.215, 1.35, g); c.rotation.y = 0.35; }
+  // pop-up headlights: hinged pods that wink open and shut
+  const pops = [];
+  for (const sx of [-1, 1]) {
+    const piv = new THREE.Group(); piv.position.set(sx * 0.58, 1.2, 1.95); g.add(piv);
+    at(box(0.5, 0.36, 0.24, paint), 0, 0.18, -0.12, piv);
+    const lm = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    at(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.26, 0.04), lm), 0, 0.18, 0.01, piv);
+    pops.push({ piv, lm, sx, o: 0 });
+  }
+  // werewolf driver
+  const fur = M(0x8a7a66, texCloth), furDk = M(0x5a4c40, texCloth);
+  const fig = makeFigure(fur, WOLFF, fur, { back: furDk, top: furDk, sleeve: fur, headScale: 1.1 });
+  fig.g.position.set(0.45, 1.0, -0.4); g.add(fig.g);
+  const h = fig.head;
+  at(box(0.36, 0.26, 0.42, fur), 0, 0.2, 0.46, h);                                     // snout
+  at(box(0.14, 0.1, 0.08, matBlack), 0, 0.3, 0.68, h);                                // nose tip
+  at(box(0.32, 0.08, 0.36, furDk), 0, 0.04, 0.42, h);                                 // lower jaw
+  for (const sx of [-1, 1]) {
+    const f = at(cone(0.04, 0.16, 4, matBone), sx * 0.1, 0.1, 0.62, h); f.rotation.x = Math.PI;  // fangs
+    const ear = at(cone(0.11, 0.34, 4, furDk), sx * 0.2, 0.78, -0.08, h); ear.rotation.z = -sx * 0.25;
+    at(glowBox(0.1, 0.06, 0.04, 0xffd020), sx * 0.15, 0.42, 0.32, h);                  // eyes
+    for (let k = 0; k < 3; k++) { const tf = at(cone(0.07, 0.3, 3, furDk), sx * (0.3 + k * 0.08), 1.05, -0.15 - k * 0.05, fig.g); tf.rotation.z = -sx * 0.6; } // shoulder tufts
+  }
+  for (let k = 0; k < 4; k++) { const mn = at(cone(0.08, 0.32, 3, furDk), 0, 0.5 - k * 0.12, -0.32, h); mn.rotation.x = -1.1; } // mane down the neck
+  steeringWheel(g, 0.45, 1.5, 0.3, matIron, 0.28);
+  const v = finishVehicle(g, [{ x: -0.5, y: 0.7, z: -2.6, s: 0.7 }, { x: 0.5, y: 0.7, z: -2.6, s: 0.7 }], 0x3a8aff, 0xd0f0ff, { head: fig.head });
+  addWheels(v, [[-1.05, 0.55, 1.5, 0.55, 0.3, 6, dark, matSilver], [1.05, 0.55, 1.5, 0.55, 0.3, 6, dark, matSilver], [-1.05, 0.55, -1.5, 0.55, 0.3, 6, dark, matSilver], [1.05, 0.55, -1.5, 0.55, 0.3, 6, dark, matSilver]]);
+  v.anim.push(t => {
+    headLook(v, fig.head, t);
+    const cyc = t % 6;
+    pops.forEach((p, k) => {
+      // both up most of the time, a cheeky wink of one lamp, then a double blink
+      let up = 1;
+      if (cyc > 3.2 && cyc < 3.9 && k === 0) up = 0;
+      if (cyc > 4.6 && cyc < 4.85) up = 0; if (cyc > 5.1 && cyc < 5.35) up = 0;
+      p.o += (up - p.o) * 0.25;
+      p.piv.rotation.x = -(1 - p.o) * Math.PI / 2;
+      const fl = p.o > 0.8 ? 0.85 + Math.random() * 0.15 : p.o * 0.3;
+      p.lm.color.setRGB(1 * fl, 0.85 * fl, 0.45 * fl);
+    });
+    h.rotation.x = Math.sin(t * 2.2) * 0.05 - 0.05;
+  });
+  return v;
+}
 // --- TOPIELICA: the drowned girl in a rotting rowboat ---
 function buildBoat() {
   const g = new THREE.Group(); const rot = M(0x6a786a, texWood), weed = M(0x2a4a2a, texCloth, { side: THREE.DoubleSide });
@@ -1262,6 +1338,7 @@ const ROSTER = [
   rider('WIR', 'SPIRAL', buildSpiral, 87, 0.4, 2.6, 'Przejedź się olbrzymim ślimakiem. Zombie na jego grzbiecie nawija własny mózg na muszlę.', "Take a ride on a giant snail. The zombie on its back winds his own brain onto the shell."),
   rider('PRZĄDKA', 'WEAVER', buildLavaSpider, 86, 1.0, 0.9, 'Przejedź się czarnym pająkiem. Kobieta na jego grzbiecie od lat nie dotknęła ziemi.', "Take a ride on a black spider. The woman on its back hasn't touched the ground in years."),
   rider('TOPIELICA', 'DROWNED', buildBoat, 81, 0.6, 0.4, 'Przejedź się gnijącą łodzią na kołach. Topielica wciąż ocieka bagnem i ciągnie na dno.', "Take a ride in a rotting boat on wheels. The drowned girl still drips swamp water and drags you under."),
+  rider('WILKOŁAK', 'WEREWOLF', buildRoadster, 85, 1.0, 0.3, 'Przejedź się małym kabrioletem z mrugającymi światłami. Za kierownicą wilkołak, a na siedzeniu pasażera wciąż leży to, co zostało z właściciela.', "Take a ride in a little roadster with winking pop-up lights. A werewolf drives, and what's left of the owner is still in the passenger seat."),
   rider('WISIELEC', 'HANGED', buildGallows, 83, 0.8, 1.3, 'Przejedź się wozem z szubienicą. Wisielec wciąż ma pętlę na szyi i jedzie po następnego.', "Take a ride in a gallows wagon. The hanged man still wears his noose and is coming for the next one."),
 ];
 ROSTER.forEach(r => { r.vis = r.build(); });
